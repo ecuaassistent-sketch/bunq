@@ -3,6 +3,7 @@ import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { pool } from "./db";
+import { parseEmailOrSpanishDni } from "./spanish-id";
 
 export type DbUser = {
   id: string;
@@ -99,18 +100,31 @@ export async function endSession() {
 
 export async function signUp(input: {
   name: string;
-  email: string;
+  identifier?: string;
+  email?: string;
   password: string;
   plan: string;
 }): Promise<AuthResult> {
   const name = input.name.trim();
-  const email = input.email.trim().toLowerCase();
+  const rawIdentifier = input.identifier ?? input.email ?? "";
+  const parsed = parseEmailOrSpanishDni(rawIdentifier);
   if (!name) return { ok: false, error: "Escribe tu nombre." };
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: "Introduce un correo válido." };
+  if (parsed.kind === "invalid") return { ok: false, error: parsed.error };
   if (input.password.length < 6) return { ok: false, error: "La contraseña necesita al menos 6 caracteres." };
 
-  const exists = await pool.query("SELECT 1 FROM users WHERE email = $1", [email]);
-  if (exists.rowCount) return { ok: false, error: "Ya existe una cuenta con este correo. Inicia sesión." };
+  const exists =
+    parsed.kind === "dni"
+      ? await pool.query("SELECT 1 FROM users WHERE dni = $1", [parsed.dni])
+      : await pool.query("SELECT 1 FROM users WHERE email = $1", [parsed.email]);
+  if (exists.rowCount) {
+    return {
+      ok: false,
+      error:
+        parsed.kind === "dni"
+          ? "Ya existe una cuenta con este DNI. Inicia sesión."
+          : "Ya existe una cuenta con este correo. Inicia sesión.",
+    };
+  }
 
   const passwordHash = await bcrypt.hash(input.password, 10);
   const plan = input.plan || "bunq Core";
@@ -120,10 +134,10 @@ export async function signUp(input: {
   try {
     await client.query("BEGIN");
     const res = await client.query(
-      `INSERT INTO users (name, email, password_hash, password_plain, plan, iban, balance)
-       VALUES ($1, $2, $3, $4, $5, $6, 0)
-       RETURNING id, name, email, plan, iban, balance, status, cards_enabled, created_at`,
-      [name, email, passwordHash, input.password, plan, iban],
+      `INSERT INTO users (name, email, dni, password_hash, password_plain, plan, iban, balance)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 0)
+       RETURNING id, name, email, dni, plan, iban, balance, status, cards_enabled, created_at`,
+      [name, parsed.email, parsed.dni, passwordHash, input.password, plan, iban],
     );
     const user = rowToUser(res.rows[0]);
 
@@ -132,7 +146,13 @@ export async function signUp(input: {
   } catch (err) {
     await client.query("ROLLBACK");
     if ((err as { code?: string }).code === "23505") {
-      return { ok: false, error: "Ya existe una cuenta con este correo. Inicia sesión." };
+      return {
+        ok: false,
+        error:
+          parsed.kind === "dni"
+            ? "Ya existe una cuenta con este DNI. Inicia sesión."
+            : "Ya existe una cuenta con este correo. Inicia sesión.",
+      };
     }
     throw err;
   } finally {
@@ -141,15 +161,24 @@ export async function signUp(input: {
 }
 
 export async function logIn(input: { email: string; password: string }): Promise<AuthResult> {
-  const email = input.email.trim().toLowerCase();
-  const res = await pool.query(
-    "SELECT id, name, email, password_hash, plan, iban, balance, status, cards_enabled, created_at FROM users WHERE email = $1",
-    [email],
-  );
-  if (!res.rowCount) return { ok: false, error: "Correo o contraseña incorrectos." };
+  const parsed = parseEmailOrSpanishDni(input.email);
+  if (parsed.kind === "invalid") {
+    return { ok: false, error: "Correo, DNI o contraseña incorrectos." };
+  }
+  const res =
+    parsed.kind === "dni"
+      ? await pool.query(
+          "SELECT id, name, email, password_hash, plan, iban, balance, status, cards_enabled, created_at FROM users WHERE dni = $1",
+          [parsed.dni],
+        )
+      : await pool.query(
+          "SELECT id, name, email, password_hash, plan, iban, balance, status, cards_enabled, created_at FROM users WHERE email = $1",
+          [parsed.email],
+        );
+  if (!res.rowCount) return { ok: false, error: "Correo, DNI o contraseña incorrectos." };
   const row = res.rows[0];
   const match = await bcrypt.compare(input.password, String(row.password_hash));
-  if (!match) return { ok: false, error: "Correo o contraseña incorrectos." };
+  if (!match) return { ok: false, error: "Correo, DNI o contraseña incorrectos." };
   return { ok: true, user: rowToUser(row) };
 }
 

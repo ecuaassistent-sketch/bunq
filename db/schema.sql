@@ -71,3 +71,6 @@ CREATE TABLE IF NOT EXISTS deposit_accounts (
   country     text NOT NULL,
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS dni text;
+CREATE UNIQUE INDEX IF NOT EXISTS users_dni_unique_idx ON users (dni) WHERE dni IS NOT NULL;

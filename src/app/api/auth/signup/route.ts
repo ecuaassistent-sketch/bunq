@@ -3,9 +3,10 @@ import { signUp, startSession } from "@/lib/auth-server";
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const identifier = String(body.identifier ?? body.email ?? "");
   const result = await signUp({
     name: String(body.name ?? ""),
-    email: String(body.email ?? ""),
+    identifier,
     password: String(body.password ?? ""),
     plan: String(body.plan ?? "bunq Core"),
   });
