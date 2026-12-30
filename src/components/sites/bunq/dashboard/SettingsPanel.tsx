@@ -135,47 +135,47 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
             aria-label="Configuración de cuenta"
             className="flex w-full max-w-[460px] flex-col overflow-y-auto overscroll-contain rounded-3xl border p-5 shadow-2xl sm:p-7"
             style={{
-              background: "var(--surface-solid)",
-              borderColor: "var(--border)",
-              color: "var(--text)",
+              background: "#ffffff",
+              borderColor: "#d8e1de",
+              color: "#17211f",
               animation: "bunqSettingsIn 240ms ease-out",
               maxHeight: "calc(100dvh - 48px)",
               scrollbarWidth: "thin",
-              scrollbarColor: "rgba(128,128,128,.35) transparent",
-              boxShadow: "0 25px 90px rgba(0,0,0,.4)",
+              scrollbarColor: "rgba(23,33,31,.28) transparent",
+              boxShadow: "0 25px 90px rgba(0,0,0,.55)",
             }}
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[12px] font-medium uppercase tracking-[1.5px]" style={{ color: "var(--text-dim)" }}>Tu espacio</p>
+                <p className="text-[12px] font-medium uppercase tracking-[1.5px]" style={{ color: "#64736f" }}>Tu espacio</p>
                 <h2 className="mt-1 text-[24px] font-bold">Configuración</h2>
               </div>
-              <button type="button" onClick={close} disabled={busy} aria-label="Cerrar configuración" className="grid size-10 place-items-center rounded-full border hover:opacity-70" style={{ borderColor: "var(--border)" }}>
+              <button type="button" onClick={close} disabled={busy} aria-label="Cerrar configuración" className="grid size-10 place-items-center rounded-full border text-[#17211f] hover:bg-[#edf3f1]" style={{ borderColor: "#d8e1de" }}>
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m18 6-12 12M6 6l12 12" /></svg>
               </button>
             </div>
 
-            <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--surface-solid)" }}>
+            <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "#d8e1de", background: "#f5f8f7" }}>
               <div className="flex items-center gap-3">
                 <div className="grid size-14 shrink-0 place-items-center rounded-full text-xl font-bold text-white" style={{ background: "linear-gradient(135deg,#16b99a,#087d68)" }}>
                   {name.trim().charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-[17px] font-semibold">{name}</p>
-                  <p className="truncate text-[13px]" style={{ color: "var(--text-dim)" }}>{email}</p>
+                  <p className="truncate text-[13px]" style={{ color: "#64736f" }}>{email}</p>
                   <span className="mt-1 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: "rgba(22,185,154,.14)", color: "#16b99a" }}>{plan}</span>
                 </div>
               </div>
             </div>
 
             <div className="mt-5">
-              <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[1.4px]" style={{ color: "var(--text-dim)" }}>Mi cuenta</h3>
+              <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[1.4px]" style={{ color: "#64736f" }}>Mi cuenta</h3>
 
-              <div className="rounded-2xl border p-4" style={{ borderColor: "var(--border)" }}>
+              <div className="rounded-2xl border p-4" style={{ borderColor: "#d8e1de", background: "#ffffff" }}>
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="font-semibold">Nombre de usuario</p>
-                    <p className="mt-1 text-[13px]" style={{ color: "var(--text-dim)" }}>Actualiza el nombre de tu perfil</p>
+                    <p className="mt-1 text-[13px]" style={{ color: "#64736f" }}>Actualiza el nombre de tu perfil</p>
                   </div>
                   <button type="button" onClick={() => { setEditingName(!editingName); setChangingPassword(false); setError(""); setMessage(""); setNewName(name); }} className="text-[13px] font-semibold" style={{ color: "#16b99a" }}>
                     {editingName ? "Cancelar" : "Editar"}
@@ -183,17 +183,17 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
                 </div>
                 {editingName && (
                   <form onSubmit={saveName} className="mt-4 flex flex-col gap-3">
-                    <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} required minLength={2} placeholder="Tu nombre" className="h-11 rounded-xl border px-3 text-[14px] outline-none" style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--text)" }} />
+                    <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} required minLength={2} placeholder="Tu nombre" className="h-11 rounded-xl border px-3 text-[14px] text-[#17211f] outline-none" style={{ background: "#f5f8f7", borderColor: "#d8e1de" }} />
                     <button disabled={busy} className="h-11 rounded-full font-semibold text-white disabled:opacity-50" style={{ background: "#079c80" }}>{busy ? "Guardando..." : "Guardar nombre"}</button>
                   </form>
                 )}
               </div>
 
-              <div className="mt-3 rounded-2xl border p-4" style={{ borderColor: "var(--border)" }}>
+              <div className="mt-3 rounded-2xl border p-4" style={{ borderColor: "#d8e1de", background: "#ffffff" }}>
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="font-semibold">Cambiar contraseña</p>
-                    <p className="mt-1 text-[13px]" style={{ color: "var(--text-dim)" }}>Protege el acceso a tu cuenta</p>
+                    <p className="mt-1 text-[13px]" style={{ color: "#64736f" }}>Protege el acceso a tu cuenta</p>
                   </div>
                   <button type="button" onClick={() => { setChangingPassword(!changingPassword); setEditingName(false); setError(""); setMessage(""); }} className="text-[13px] font-semibold" style={{ color: "#16b99a" }}>
                     {changingPassword ? "Cancelar" : "Cambiar"}
@@ -201,9 +201,9 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
                 </div>
                 {changingPassword && (
                   <form onSubmit={savePassword} className="mt-4 flex flex-col gap-3">
-                    <input type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required placeholder="Contraseña actual" className="h-11 rounded-xl border px-3 text-[14px] outline-none" style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--text)" }} />
-                    <input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} placeholder="Nueva contraseña (mín. 8)" className="h-11 rounded-xl border px-3 text-[14px] outline-none" style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--text)" }} />
-                    <input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} placeholder="Repite la nueva contraseña" className="h-11 rounded-xl border px-3 text-[14px] outline-none" style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--text)" }} />
+                    <input type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required placeholder="Contraseña actual" className="h-11 rounded-xl border px-3 text-[14px] text-[#17211f] outline-none" style={{ background: "#f5f8f7", borderColor: "#d8e1de" }} />
+                    <input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} placeholder="Nueva contraseña (mín. 8)" className="h-11 rounded-xl border px-3 text-[14px] text-[#17211f] outline-none" style={{ background: "#f5f8f7", borderColor: "#d8e1de" }} />
+                    <input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} placeholder="Repite la nueva contraseña" className="h-11 rounded-xl border px-3 text-[14px] text-[#17211f] outline-none" style={{ background: "#f5f8f7", borderColor: "#d8e1de" }} />
                     <button disabled={busy} className="h-11 rounded-full font-semibold text-white disabled:opacity-50" style={{ background: "#079c80" }}>{busy ? "Actualizando..." : "Actualizar contraseña"}</button>
                   </form>
                 )}
@@ -214,7 +214,7 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
             {message && <p role="status" className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-[13px] text-emerald-600">{message}</p>}
 
             <div className="mt-auto pt-5">
-              <button type="button" onClick={close} disabled={busy} className="h-12 w-full rounded-full border text-[14px] font-semibold transition hover:opacity-70 disabled:opacity-50" style={{ borderColor: "var(--border)" }}>
+              <button type="button" onClick={close} disabled={busy} className="h-12 w-full rounded-full border text-[14px] font-semibold text-[#17211f] transition hover:bg-[#edf3f1] disabled:opacity-50" style={{ borderColor: "#d8e1de", background: "#f5f8f7" }}>
                 Cerrar configuración
               </button>
             </div>
