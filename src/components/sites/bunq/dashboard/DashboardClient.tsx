@@ -10,6 +10,7 @@ import { MaskIcon } from "../MaskIcon";
 import { findPlan, PLAN_THEMES } from "../planTheme";
 import type { Card, Deposit } from "@/lib/account";
 import { ThemeToggle } from "./ThemeToggle";
+import { SettingsPanel } from "./SettingsPanel";
 import { CardModal, InternationalModal, PlansModal, SaveModal, SendMoneyModal } from "./Modals";
 
 export type DashUser = {
@@ -65,9 +66,10 @@ export function DashboardClient({
 }) {
   const router = useRouter();
   const [modal, setModal] = useState<ModalKey>(null);
+  const [displayName, setDisplayName] = useState(user.name);
   const plan = findPlan(user.plan);
   const t = PLAN_THEMES[plan.theme];
-  const firstName = user.name.split(" ")[0];
+  const firstName = displayName.split(" ")[0];
 
   const { income, expense } = useMemo(() => {
     let inc = 0;
@@ -109,6 +111,8 @@ export function DashboardClient({
               </Link>
             )}
             <ThemeToggle />
+            <SettingsPanel name={displayName} email={user.email} plan={plan.name} onNameChange={setDisplayName} />
+            <SettingsPanel name={displayName} email={user.email} plan={plan.name} onNameChange={setDisplayName} />
             <button
               type="button"
               onClick={logout}
@@ -301,8 +305,8 @@ export function DashboardClient({
       <SendMoneyModal open={modal === "send"} onClose={() => setModal(null)} />
       <InternationalModal open={modal === "intl"} onClose={() => setModal(null)} />
       <CardModal open={modal === "card"} onClose={() => setModal(null)} cards={cards} enabled={user.cardsEnabled} whatsapp={user.whatsapp} />
-      <SaveModal open={modal === "save"} onClose={() => setModal(null)} reference={user.iban} account={deposit} whatsapp={user.whatsapp} userName={user.name} />
-      <PlansModal open={modal === "plans"} onClose={() => setModal(null)} reference={user.iban} userName={user.name} currentPlan={user.plan} account={deposit} whatsapp={user.whatsapp} />
+      <SaveModal open={modal === "save"} onClose={() => setModal(null)} reference={user.iban} account={deposit} whatsapp={user.whatsapp} userName={displayName} />
+      <PlansModal open={modal === "plans"} onClose={() => setModal(null)} reference={user.iban} userName={displayName} currentPlan={user.plan} account={deposit} whatsapp={user.whatsapp} />
     </div>
   );
 }
