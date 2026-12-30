@@ -99,3 +99,8 @@ CREATE TABLE IF NOT EXISTS support_read_state (
   last_read_at timestamptz NOT NULL DEFAULT '1970-01-01',
   PRIMARY KEY (user_id, role)
 );
+
+CREATE TABLE IF NOT EXISTS support_presence (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  last_seen_at timestamptz NOT NULL DEFAULT now()
+);

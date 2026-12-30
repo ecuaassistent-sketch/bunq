@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ASSET, LINKS } from "../data";
 import { eurFmt } from "../bankDetails";
 import { MaskIcon } from "../MaskIcon";
@@ -88,6 +88,22 @@ export function DashboardClient({
     router.push(LINKS.home);
     router.refresh();
   }
+
+  useEffect(() => {
+    let stopped = false;
+    async function heartbeat() {
+      if (stopped || document.visibilityState !== "visible") return;
+      await fetch("/api/presence", { method: "POST", cache: "no-store" }).catch(() => {});
+    }
+    void heartbeat();
+    const interval = window.setInterval(heartbeat, 15000);
+    document.addEventListener("visibilitychange", heartbeat);
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", heartbeat);
+    };
+  }, []);
 
   const panel = { background: "var(--surface)", borderColor: "var(--border)" } as const;
 

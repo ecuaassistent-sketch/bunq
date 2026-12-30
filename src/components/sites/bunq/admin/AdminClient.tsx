@@ -994,6 +994,30 @@ export function ClientDetailView({
 export function AdminClient({ clients, statuses, planNames }: Props) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [liveUsers, setLiveUsers] = useState<Record<string, { online: boolean; unreadCount: number }>>({});
+
+  useEffect(() => {
+    let stopped = false;
+    async function refreshSupportStatus() {
+      try {
+        const res = await fetch("/api/support/status", { cache: "no-store" });
+        const data = (await res.json().catch(() => ({}))) as {
+          users?: { id: string; online: boolean; unreadCount: number }[];
+        };
+        if (!stopped && res.ok) {
+          setLiveUsers(Object.fromEntries((data.users ?? []).map((item) => [item.id, item])));
+        }
+      } catch {
+        // Conserva el último estado si falla una consulta temporal.
+      }
+    }
+    void refreshSupportStatus();
+    const interval = window.setInterval(refreshSupportStatus, 2000);
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -1081,9 +1105,33 @@ export function AdminClient({ clients, statuses, planNames }: Props) {
                 >
                   <td className="px-4 py-3">
                     <span className="flex items-center gap-2">
+                      {liveUsers[c.id] && (
+                        <span
+                          className="relative grid size-2.5 shrink-0 place-items-center"
+                          title={liveUsers[c.id].online ? "Cliente en línea" : "Cliente fuera de línea"}
+                          aria-label={liveUsers[c.id].online ? "Cliente en línea" : "Cliente fuera de línea"}
+                        >
+                          {liveUsers[c.id].online && (
+                            <span className="absolute size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                          )}
+                          <span
+                            className="size-2.5 rounded-full border border-white/60"
+                            style={{ background: liveUsers[c.id].online ? "rgb(41,204,136)" : "rgb(142,142,147)" }}
+                          />
+                        </span>
+                      )}
                       <span className="text-[14px] font-medium" style={{ color: "var(--text)" }}>
                         {c.name}
                       </span>
+                      {(liveUsers[c.id]?.unreadCount ?? 0) > 0 && (
+                        <span
+                          className="grid min-h-5 min-w-5 place-items-center rounded-full px-1 text-[10px] font-bold text-white"
+                          style={{ background: "#e31c79" }}
+                          title={`${liveUsers[c.id].unreadCount} mensaje${liveUsers[c.id].unreadCount === 1 ? "" : "s"} sin leer`}
+                        >
+                          {liveUsers[c.id].unreadCount > 9 ? "9+" : liveUsers[c.id].unreadCount}
+                        </span>
+                      )}
                       {c.role === "admin" && (
                         <span
                           className="rounded-full px-2 py-0.5 text-[10px] font-medium"

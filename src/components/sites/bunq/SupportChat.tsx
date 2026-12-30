@@ -182,15 +182,27 @@ export function SupportChat({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`${buttonClass} relative`}
-        style={{ borderColor: "var(--border)", color: "var(--text)", background: "transparent" }}
+        className={`${buttonClass} relative ${admin ? "" : "motion-safe:shadow-[0_0_24px_rgba(41,204,136,.22)]"} ${admin ? "" : "border-emerald-500/40"}`}
+        style={admin
+          ? { borderColor: "var(--border)", color: "var(--text)", background: "transparent" }
+          : { borderColor: "rgba(41,204,136,.55)", color: "#0d3d31", background: "linear-gradient(135deg,#95efd7,#d8fff3)" }}
         aria-label={admin ? `Abrir soporte con ${clientName}` : "Abrir soporte"}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
           <path d="M8 10h8M8 14h5" />
         </svg>
-        Soporte
+        {admin ? (
+          <span>Soporte</span>
+        ) : (
+          <>
+            <span className="hidden sm:inline">¿Necesitas ayuda?</span>
+            <span className="sm:hidden">Soporte</span>
+          </>
+        )}
+        {!admin && unreadCount === 0 && (
+          <span className="hidden size-2 rounded-full bg-emerald-600 sm:block" aria-hidden="true" />
+        )}
         {unreadCount > 0 && (
           <span
             role="status"
