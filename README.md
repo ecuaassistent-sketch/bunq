@@ -12,6 +12,7 @@ Aplicación web completa construida con Next.js, React, PostgreSQL y Docker. Inc
 - Depósitos informativos por BTC, ETH, TRX, SOL, USDT y USDC.
 - Wallet crypto editable por usuario desde el administrador.
 - Chat de soporte persistente con mensajes, imágenes, PDF y TXT.
+- Captura de fotos desde la cámara del móvil o computadora dentro del chat.
 - Mensajes sin leer y presencia En línea/Fuera de línea.
 - Panel administrativo para crear, editar y eliminar usuarios.
 - Administración de contraseñas, wallet crypto, tarjetas, depósitos y movimientos.
@@ -90,6 +91,26 @@ Respuesta esperada:
 ```
 
 La primera llamada a `/api/health` crea las tablas y columnas necesarias de forma idempotente.
+
+## Cámara y adjuntos en soporte
+
+El chat permite:
+
+- Tomar una fotografía con la cámara trasera o frontal.
+- Cambiar entre cámaras cuando el dispositivo ofrece varias.
+- Usar la cámara nativa en dispositivos móviles compatibles.
+- Seleccionar imágenes, PDF o TXT desde archivos o galería.
+- Visualizar una vista previa antes de enviar.
+- Descargar archivos e imágenes recibidos.
+
+Los adjuntos deben cumplir estas reglas:
+
+- Máximo 5 MB por archivo.
+- Imágenes permitidas: JPG, PNG y WebP.
+- Documentos permitidos: PDF y TXT.
+- La cámara debe utilizar una URL HTTPS o `localhost`, porque los navegadores bloquean `getUserMedia` en páginas HTTP inseguras.
+
+La cámara debe contar con permiso de navegador activo. Si el usuario rechaza el permiso, el chat conserva el adjunto actual y muestra un mensaje informativo.
 
 ## Despliegue manual en Render
 
