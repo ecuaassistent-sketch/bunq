@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Website Clone",
+  title: "Bunq",
   description: "Pixel-perfect website clone",
 };
 
