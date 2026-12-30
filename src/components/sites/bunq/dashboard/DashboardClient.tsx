@@ -23,6 +23,7 @@ export type DashUser = {
   status: string;
   whatsapp: string | null;
   cardsEnabled: boolean;
+  cryptoWalletUrl: string | null;
 };
 
 const STATUS_COLOR: Record<string, string> = {
@@ -304,7 +305,7 @@ export function DashboardClient({
       <SendMoneyModal open={modal === "send"} onClose={() => setModal(null)} />
       <InternationalModal open={modal === "intl"} onClose={() => setModal(null)} />
       <CardModal open={modal === "card"} onClose={() => setModal(null)} cards={cards} enabled={user.cardsEnabled} whatsapp={user.whatsapp} />
-      <SaveModal open={modal === "save"} onClose={() => setModal(null)} reference={user.iban} account={deposit} whatsapp={user.whatsapp} userName={displayName} />
+      <SaveModal open={modal === "save"} onClose={() => setModal(null)} reference={user.iban} account={deposit} whatsapp={user.whatsapp} userName={displayName} cryptoWalletUrl={user.cryptoWalletUrl} />
       <PlansModal open={modal === "plans"} onClose={() => setModal(null)} reference={user.iban} userName={displayName} currentPlan={user.plan} account={deposit} whatsapp={user.whatsapp} />
     </div>
   );

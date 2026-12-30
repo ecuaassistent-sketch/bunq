@@ -26,6 +26,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp text;
 -- Las cuentas nuevas no tienen tarjetas: el admin las activa tras el pago del plan.
 -- Al activarlas, el cliente obtiene una tarjeta bunq automática y puede añadir más.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS cards_enabled boolean NOT NULL DEFAULT false;
+-- URL de depósito crypto asignada individualmente por el administrador.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS crypto_wallet_url text;
 
 -- Movimientos (para el saldo y el historial del dashboard).
 CREATE TABLE IF NOT EXISTS transactions (

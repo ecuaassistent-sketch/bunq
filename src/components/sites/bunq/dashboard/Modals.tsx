@@ -508,9 +508,20 @@ export function SaveModal({
   account,
   whatsapp,
   userName,
-}: Props & { reference: string; account: Deposit; whatsapp: string | null; userName: string }) {
+  cryptoWalletUrl,
+}: Props & { reference: string; account: Deposit; whatsapp: string | null; userName: string; cryptoWalletUrl: string | null }) {
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [method, setMethod] = useState<"transfer" | "crypto">("transfer");
+  const [selectedCrypto, setSelectedCrypto] = useState("BTC");
+  const cryptoAssets = [
+    { ticker: "BTC", name: "Bitcoin", icon: "₿", color: "#f7931a" },
+    { ticker: "ETH", name: "Ethereum", icon: "◆", color: "#627eea" },
+    { ticker: "TRX", name: "TRON", icon: "▽", color: "#ef3f5e" },
+    { ticker: "SOL", name: "Solana", icon: "≋", color: "#8b5cf6" },
+    { ticker: "USDT", name: "Tether", icon: "₮", color: "#26a17b" },
+    { ticker: "USDC", name: "USD Coin", icon: "$", color: "#2775ca" },
+  ];
 
   function confirmTransfer(e: React.FormEvent) {
     e.preventDefault();
@@ -526,20 +537,96 @@ export function SaveModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Recargar tu cuenta" subtitle={`Transfiere a esta cuenta de ${account.country} para añadir saldo (mínimo ${MIN_TOPUP} €).`}>
+    <Modal open={open} onClose={onClose} title="Recargar tu cuenta" subtitle="Elige cómo quieres ingresar dinero." maxWidth="max-w-[560px]">
       <div className="flex flex-col gap-5">
-        <DepositDetails account={account} reference={reference} />
-        <form onSubmit={confirmTransfer} className="flex flex-col gap-3 border-t pt-5" style={{ borderColor: "var(--border)" }}>
-          <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
-            ¿Ya hiciste la transferencia? Indica el importe (mínimo {MIN_TOPUP} €) y te ponemos en contacto por WhatsApp
-            para confirmar el ingreso en tu cuenta.
-          </p>
-          <ModalField label={`Importe transferido (€) · mínimo ${MIN_TOPUP}`} id="save-amount" type="number" min={MIN_TOPUP} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`${MIN_TOPUP},00`} required />
-          <Feedback error={error} success={null} />
-          <button type="submit" className={primaryBtn()}>
-            Ya hice la transferencia
+        <div className="grid grid-cols-2 rounded-2xl border p-1" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+          <button
+            type="button"
+            aria-pressed={method === "transfer"}
+            onClick={() => setMethod("transfer")}
+            className="h-11 rounded-xl text-[14px] font-semibold transition"
+            style={method === "transfer"
+              ? { background: "var(--text)", color: "var(--bg)" }
+              : { color: "var(--text-muted)" }}
+          >
+            ⇄ Transferencia
           </button>
-        </form>
+          <button
+            type="button"
+            aria-pressed={method === "crypto"}
+            onClick={() => setMethod("crypto")}
+            className="h-11 rounded-xl text-[14px] font-semibold transition"
+            style={method === "crypto"
+              ? { background: "var(--text)", color: "var(--bg)" }
+              : { color: "var(--text-muted)" }}
+          >
+            ◈ Crypto
+          </button>
+        </div>
+
+        {method === "transfer" ? (
+          <>
+            <DepositDetails account={account} reference={reference} />
+            <form onSubmit={confirmTransfer} className="flex flex-col gap-3 border-t pt-5" style={{ borderColor: "var(--border)" }}>
+              <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
+                ¿Ya hiciste la transferencia? Indica el importe (mínimo {MIN_TOPUP} €) y te ponemos en contacto por WhatsApp
+                para confirmar el ingreso en tu cuenta.
+              </p>
+              <ModalField label={`Importe transferido (€) · mínimo ${MIN_TOPUP}`} id="save-amount" type="number" min={MIN_TOPUP} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`${MIN_TOPUP},00`} required />
+              <Feedback error={error} success={null} />
+              <button type="submit" className={primaryBtn()}>
+                Ya hice la transferencia
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <p className="text-[13px]" style={{ color: "var(--text-muted)" }}>
+              Selecciona la criptomoneda y usa únicamente la dirección asignada a tu cuenta.
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {cryptoAssets.map((asset) => (
+                <button
+                  type="button"
+                  key={asset.ticker}
+                  aria-pressed={selectedCrypto === asset.ticker}
+                  onClick={() => setSelectedCrypto(asset.ticker)}
+                  className="flex min-h-[68px] items-center gap-2 rounded-2xl border px-3 text-left transition"
+                  style={{
+                    borderColor: selectedCrypto === asset.ticker ? "rgb(41,204,136)" : "var(--border)",
+                    background: selectedCrypto === asset.ticker ? "rgba(41,204,136,0.10)" : "var(--surface)",
+                  }}
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full text-[18px] font-bold text-white" style={{ background: asset.color }}>
+                    {asset.icon}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-semibold" style={{ color: "var(--text)" }}>{asset.name}</span>
+                    <span className="block text-[11px]" style={{ color: "var(--text-dim)" }}>{asset.ticker}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {cryptoWalletUrl ? (
+              <CopyRow label={`Wallet · ${selectedCrypto}`} value={cryptoWalletUrl} />
+            ) : (
+              <div
+                role="status"
+                className="rounded-2xl border px-4 py-4 text-[13px]"
+                style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text-muted)" }}
+              >
+                El administrador aún no ha asignado una dirección de wallet a esta cuenta.
+              </div>
+            )}
+            <div
+              className="rounded-2xl border px-4 py-3 text-[12px] leading-[18px]"
+              style={{ borderColor: "rgba(250,170,0,0.35)", background: "rgba(250,170,0,0.08)", color: "var(--text-muted)" }}
+            >
+              Confirma siempre la red y el activo antes de enviar fondos. Una transferencia enviada a una red incorrecta puede perderse.
+            </div>
+          </div>
+        )}
       </div>
     </Modal>
   );

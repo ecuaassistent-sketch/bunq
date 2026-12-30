@@ -13,6 +13,14 @@ export type Deposit = {
   country: string;
 };
 
+export async function getCryptoWalletUrl(userId: string): Promise<string | null> {
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS crypto_wallet_url text");
+  const r = await pool.query("SELECT crypto_wallet_url FROM users WHERE id = $1", [userId]);
+  if (!r.rowCount) return null;
+  const value = r.rows[0].crypto_wallet_url;
+  return value == null ? null : String(value).trim() || null;
+}
+
 /** Per-client deposit details, falling back to the code default when none is set. */
 export async function getDepositAccount(userId: string): Promise<Deposit> {
   const r = await pool.query(

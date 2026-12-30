@@ -504,6 +504,11 @@ export function ClientDetailView({
   const [savingDep, setSavingDep] = useState(false);
   const [depMsg, setDepMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // Wallet crypto asignada a este cliente
+  const [cryptoWalletUrl, setCryptoWalletUrl] = useState(client.crypto_wallet_url ?? "");
+  const [savingWallet, setSavingWallet] = useState(false);
+  const [walletMsg, setWalletMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
   // Eliminar
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -563,6 +568,21 @@ export function ClientDetailView({
     setDepMsg(res.ok ? { ok: true, text: "Datos de pago guardados." } : { ok: false, text: data.error ?? "No se pudo guardar." });
     if (res.ok) router.refresh();
     setSavingDep(false);
+  }
+
+  async function saveCryptoWallet(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingWallet(true);
+    setWalletMsg(null);
+    const res = await fetch("/api/admin/wallet", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: client.id, walletUrl: cryptoWalletUrl }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    setWalletMsg(res.ok ? { ok: true, text: "Wallet guardada." } : { ok: false, text: data.error ?? "No se pudo guardar." });
+    if (res.ok) router.refresh();
+    setSavingWallet(false);
   }
 
   async function doDelete() {
@@ -845,6 +865,49 @@ export function ClientDetailView({
                 {savingDep ? "Guardando…" : "Guardar datos de pago"}
               </button>
               <Feedback msg={depMsg} />
+            </div>
+          </form>
+        </section>
+
+        {/* Wallet crypto */}
+        <section className="flex flex-col gap-3 border-t pt-6" style={{ borderColor: "var(--border)" }}>
+          <SectionTitle>Wallet crypto del cliente</SectionTitle>
+          <p className="text-[13px]" style={{ color: "var(--text-dim)" }}>
+            Esta dirección se muestra solo a este cliente en la pestaña Crypto de “Depositar”.
+          </p>
+          <form autoComplete="off" onSubmit={saveCryptoWallet} className="flex flex-col gap-3">
+            <Labeled label="URL de la wallet">
+              <input
+                className={`${inputCls} font-mono text-[13px]`}
+                style={fieldStyle}
+                {...noFill}
+                type="url"
+                inputMode="url"
+                placeholder="https://..."
+                value={cryptoWalletUrl}
+                onChange={(e) => setCryptoWalletUrl(e.target.value)}
+              />
+            </Labeled>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                disabled={savingWallet}
+                className="inline-flex h-10 items-center justify-center rounded-full border px-5 text-[14px] font-semibold disabled:opacity-60"
+                style={{ borderColor: "var(--border)", color: "var(--text)" }}
+              >
+                {savingWallet ? "Guardando…" : "Guardar wallet"}
+              </button>
+              {cryptoWalletUrl && (
+                <button
+                  type="button"
+                  onClick={() => setCryptoWalletUrl("")}
+                  className="inline-flex h-10 items-center justify-center rounded-full px-3 text-[13px] font-medium"
+                  style={{ color: "rgb(227,23,138)" }}
+                >
+                  Quitar wallet
+                </button>
+              )}
+              <Feedback msg={walletMsg} />
             </div>
           </form>
         </section>

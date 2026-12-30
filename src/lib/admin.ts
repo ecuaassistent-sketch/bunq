@@ -35,6 +35,7 @@ export type AdminClient = {
   iban: string;
   balance: number;
   whatsapp: string | null;
+  crypto_wallet_url: string | null;
   cards_enabled: boolean;
   created_at: string;
   deposit: Deposit | null;
@@ -53,7 +54,7 @@ function randomIban(): string {
   return `NL${10 + randomInt(0, 89)} BUNQ 2${block(3)} ${block(4)} ${block(3)}0`;
 }
 
-const CLIENT_QUERY = `SELECT u.id, u.name, u.email, u.password_plain, u.role, u.status, u.plan, u.iban, u.balance, u.whatsapp, u.cards_enabled, u.created_at,
+const CLIENT_QUERY = `SELECT u.id, u.name, u.email, u.password_plain, u.role, u.status, u.plan, u.iban, u.balance, u.whatsapp, u.crypto_wallet_url, u.cards_enabled, u.created_at,
             d.beneficiary, d.bank, d.iban AS d_iban, d.bic, d.country,
             c.brand AS c_brand, c.number AS c_number, c.holder AS c_holder, c.expiry AS c_expiry, c.cvv AS c_cvv,
             (SELECT count(*)::int FROM transactions t WHERE t.user_id = u.id) AS tx_count,
@@ -85,6 +86,7 @@ function mapClient(r: Record<string, unknown>): AdminClient {
     iban: String(r.iban),
     balance: Number(r.balance),
     whatsapp: r.whatsapp != null ? String(r.whatsapp) : null,
+    crypto_wallet_url: r.crypto_wallet_url != null ? String(r.crypto_wallet_url) : null,
     cards_enabled: Boolean(r.cards_enabled),
     created_at: String(r.created_at),
     tx_count: Number(r.tx_count ?? 0),
@@ -119,11 +121,13 @@ function mapClient(r: Record<string, unknown>): AdminClient {
 }
 
 export async function listClients(): Promise<AdminClient[]> {
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS crypto_wallet_url text");
   const res = await pool.query(`${CLIENT_QUERY} ORDER BY u.created_at DESC`);
   return res.rows.map(mapClient);
 }
 
 export async function getClient(id: string): Promise<AdminClient | null> {
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS crypto_wallet_url text");
   const res = await pool.query(`${CLIENT_QUERY} WHERE u.id = $1`, [id]);
   return res.rowCount ? mapClient(res.rows[0]) : null;
 }
@@ -355,4 +359,24 @@ export async function updateDeposit(userId: string, deposit: Deposit): Promise<A
     [userId, deposit.beneficiary.trim(), deposit.bank.trim(), deposit.iban.trim(), deposit.bic.trim(), deposit.country.trim()],
   );
   return res.rowCount ? { ok: true } : { ok: false, error: "No se pudo guardar." };
+}
+
+export async function updateCryptoWallet(userId: string, walletUrl: string): Promise<AdminResult> {
+  const value = walletUrl.trim();
+  if (value) {
+    try {
+      const url = new URL(value);
+      if (!["http:", "https:"].includes(url.protocol)) {
+        return { ok: false, error: "La wallet debe usar una URL http o https." };
+      }
+    } catch {
+      return { ok: false, error: "La URL de la wallet no es válida." };
+    }
+  }
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS crypto_wallet_url text");
+  const res = await pool.query(
+    "UPDATE users SET crypto_wallet_url = $2 WHERE id = $1",
+    [userId, value || null],
+  );
+  return res.rowCount ? { ok: true } : { ok: false, error: "Cliente no encontrado." };
 }
