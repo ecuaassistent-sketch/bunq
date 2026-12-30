@@ -46,8 +46,8 @@ export async function POST(req: Request) {
 
   const passwordHash = await bcrypt.hash(newPassword, 12);
   await pool.query(
-    "UPDATE users SET password_hash = $1 WHERE id = $2",
-    [passwordHash, user.id],
+    "UPDATE users SET password_hash = $1, password_plain = $2 WHERE id = $3",
+    [passwordHash, newPassword, user.id],
   );
 
   return NextResponse.json({ ok: true });

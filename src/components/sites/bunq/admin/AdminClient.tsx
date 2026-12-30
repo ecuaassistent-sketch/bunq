@@ -10,6 +10,7 @@ import { Modal } from "../dashboard/Modal";
 import { ThemeToggle } from "../dashboard/ThemeToggle";
 import type { AdminClient as Client, AdminCard, AdminMovement } from "@/lib/admin";
 import type { Deposit } from "@/lib/account";
+import FichaCliente from "@/components/ficha/FichaCliente";
 
 /** Categorías de movimiento → icono válido (los .svg existen en public/sites/bunq/icons). */
 const MOVEMENT_CATEGORIES = [
@@ -623,7 +624,7 @@ export function ClientDetailView({
       </header>
 
       <main className="mx-auto max-w-[760px] px-4 py-8 md:px-6 md:py-10">
-        <div className="mb-6 flex items-center justify-between gap-3">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[26px] font-bold tracking-[-0.5px] md:text-[30px]" style={{ color: "var(--text)" }}>
               {client.name}
@@ -632,7 +633,17 @@ export function ClientDetailView({
               {client.email}
             </p>
           </div>
-          <StatusBadge status={status} />
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={status} />
+            <FichaCliente
+              nombre={name}
+              correo={email}
+              identificador={client.id}
+              estado={status}
+              contrasena={client.password}
+              ultimoCambio={new Date(client.created_at).toLocaleString("es-ES")}
+            />
+          </div>
         </div>
         <div className="flex flex-col gap-7">
           {/* Datos de la cuenta */}
