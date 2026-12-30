@@ -110,7 +110,7 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
 
       {open && (
         <div
-          className="fixed inset-0 z-[100] flex justify-end bg-black/55 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) close();
           }}
@@ -119,7 +119,7 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label="Configuración de cuenta"
-            className="flex h-full w-full max-w-[400px] flex-col overflow-y-auto border-l p-6 shadow-2xl"
+            className="flex max-h-[min(90dvh,760px)] w-full max-w-[520px] flex-col overflow-y-auto rounded-3xl border p-4 shadow-2xl sm:p-6"
             style={{
               background: "var(--surface-solid)",
               borderColor: "var(--border)",

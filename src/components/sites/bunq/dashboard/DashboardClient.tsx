@@ -112,7 +112,6 @@ export function DashboardClient({
             )}
             <ThemeToggle />
             <SettingsPanel name={displayName} email={user.email} plan={plan.name} onNameChange={setDisplayName} />
-            <SettingsPanel name={displayName} email={user.email} plan={plan.name} onNameChange={setDisplayName} />
             <button
               type="button"
               onClick={logout}

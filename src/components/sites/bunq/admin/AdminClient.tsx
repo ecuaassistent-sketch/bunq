@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ASSET, LINKS } from "../data";
 import { eurFmt } from "../bankDetails";
 import { Modal } from "../dashboard/Modal";
@@ -903,6 +903,14 @@ export function ClientDetailView({
 export function AdminClient({ clients, statuses, planNames }: Props) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      router.refresh();
+    }, 5000);
+
+    return () => window.clearInterval(interval);
+  }, [router]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
