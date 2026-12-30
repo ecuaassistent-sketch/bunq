@@ -1,0 +1,73 @@
+-- bunq demo — esquema de base de datos (PostgreSQL)
+-- Entorno de aprendizaje/local. Las contraseñas se guardan hasheadas (bcrypt).
+
+CREATE TABLE IF NOT EXISTS users (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name          text NOT NULL,
+  email         text NOT NULL UNIQUE,
+  password_hash text NOT NULL,
+  role          text NOT NULL DEFAULT 'client',
+  status        text NOT NULL DEFAULT 'Activa',
+  plan          text NOT NULL DEFAULT 'bunq Core',
+  iban          text NOT NULL,
+  balance       numeric(12,2) NOT NULL DEFAULT 1250,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+-- Columnas añadidas después (idempotente para bases ya creadas).
+-- Esta demo conserva también una copia en texto plano para mostrarla al administrador.
+-- No usar este esquema con credenciales reales.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_plain text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'client';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'Activa';
+-- Número de WhatsApp de contacto POR usuario, que el admin configura.
+-- Es el enlace al que llega el cliente al mejorar de plan o confirmar una recarga.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp text;
+-- Las cuentas nuevas no tienen tarjetas: el admin las activa tras el pago del plan.
+-- Al activarlas, el cliente obtiene una tarjeta bunq automática y puede añadir más.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS cards_enabled boolean NOT NULL DEFAULT false;
+
+-- Movimientos (para el saldo y el historial del dashboard).
+CREATE TABLE IF NOT EXISTS transactions (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  description text NOT NULL,
+  icon        text NOT NULL DEFAULT 'pagos',
+  amount      numeric(12,2) NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS transactions_user_idx ON transactions (user_id, created_at DESC);
+
+-- Tarjetas virtuales bunq: no se crean al registrarse. Aparecen cuando el admin
+-- activa las tarjetas (cards_enabled) tras el pago del plan; el cliente puede añadir más.
+CREATE TABLE IF NOT EXISTS cards (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  brand      text NOT NULL DEFAULT 'bunq',
+  number     text NOT NULL,
+  holder     text NOT NULL,
+  expiry     text NOT NULL,
+  cvv        text NOT NULL,
+  label      text NOT NULL DEFAULT 'Tarjeta',
+  frozen     boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Bases creadas antes permitían una sola tarjeta por usuario: quitamos esa restricción.
+ALTER TABLE cards DROP CONSTRAINT IF EXISTS cards_user_id_key;
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS label text NOT NULL DEFAULT 'Tarjeta';
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS frozen boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS cards_user_idx ON cards (user_id, created_at);
+
+-- Datos de depósito por cliente (los que ve en "Ahorrar"). El admin los edita por cliente.
+-- Si un cliente no tiene fila, se usan los datos por defecto del código.
+CREATE TABLE IF NOT EXISTS deposit_accounts (
+  user_id     uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  beneficiary text NOT NULL,
+  bank        text NOT NULL,
+  iban        text NOT NULL,
+  bic         text NOT NULL,
+  country     text NOT NULL,
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
