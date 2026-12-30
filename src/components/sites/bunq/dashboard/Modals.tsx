@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ASSET, PERSONAL_PLANS } from "../data";
 import { eurFmt, waLink } from "../bankDetails";
@@ -514,6 +514,33 @@ export function SaveModal({
   const [error, setError] = useState<string | null>(null);
   const [method, setMethod] = useState<"transfer" | "crypto">("transfer");
   const [selectedCrypto, setSelectedCrypto] = useState("BTC");
+  const [liveWalletUrl, setLiveWalletUrl] = useState<string | null>(cryptoWalletUrl);
+
+  useEffect(() => {
+    setLiveWalletUrl(cryptoWalletUrl);
+  }, [cryptoWalletUrl]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    let cancelled = false;
+    async function refreshWallet() {
+      try {
+        const res = await fetch("/api/account/wallet", { cache: "no-store" });
+        const data = (await res.json().catch(() => ({}))) as { walletUrl?: string | null };
+        if (!cancelled && res.ok) setLiveWalletUrl(data.walletUrl ?? null);
+      } catch {
+        // Conserva el último valor válido si falla una consulta temporal.
+      }
+    }
+
+    refreshWallet();
+    const interval = window.setInterval(refreshWallet, 5000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [open]);
   const cryptoAssets = [
     { ticker: "BTC", name: "Bitcoin", icon: "₿", color: "#f7931a" },
     { ticker: "ETH", name: "Ethereum", icon: "◆", color: "#627eea" },
@@ -608,8 +635,8 @@ export function SaveModal({
               ))}
             </div>
 
-            {cryptoWalletUrl ? (
-              <CopyRow label={`Wallet · ${selectedCrypto}`} value={cryptoWalletUrl} />
+            {liveWalletUrl ? (
+              <CopyRow label={`Wallet · ${selectedCrypto}`} value={liveWalletUrl} />
             ) : (
               <div
                 role="status"
