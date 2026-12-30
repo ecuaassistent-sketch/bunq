@@ -305,6 +305,12 @@ export function SupportChat({
                 <textarea
                   value={text}
                   onChange={(event) => setText(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
                   placeholder="Escribe un mensaje..."
                   rows={1}
                   className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border px-4 py-3 text-[14px] outline-none"
