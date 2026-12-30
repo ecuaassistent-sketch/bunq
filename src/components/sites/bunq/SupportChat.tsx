@@ -51,6 +51,7 @@ export function SupportChat({
   const [attachment, setAttachment] = useState<Attachment | null>(null);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const logRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -58,18 +59,33 @@ export function SupportChat({
     const url = admin && userId ? `/api/support?userId=${encodeURIComponent(userId)}` : "/api/support";
     try {
       const res = await fetch(url, { cache: "no-store" });
-      const data = (await res.json().catch(() => ({}))) as { messages?: SupportMessage[]; error?: string };
-      if (res.ok) setMessages(data.messages ?? []);
+      const data = (await res.json().catch(() => ({}))) as { messages?: SupportMessage[]; unreadCount?: number; error?: string };
+      if (res.ok) {
+        setMessages(data.messages ?? []);
+        setUnreadCount(Number(data.unreadCount ?? 0));
+      }
     } catch {
       // Conserva el historial recibido anteriormente si falla una consulta temporal.
     }
   }
 
+  async function markRead() {
+    await fetch("/api/support", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(admin && userId ? { userId } : {}),
+    }).catch(() => {});
+    setUnreadCount(0);
+  }
+
   useEffect(() => {
-    if (!open) return;
     loadMessages();
-    const interval = window.setInterval(loadMessages, 3000);
+    const interval = window.setInterval(loadMessages, 1500);
     return () => window.clearInterval(interval);
+  }, [admin, userId]);
+
+  useEffect(() => {
+    if (open) markRead();
   }, [open, admin, userId]);
 
   useEffect(() => {
@@ -166,7 +182,7 @@ export function SupportChat({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={buttonClass}
+        className={`${buttonClass} relative`}
         style={{ borderColor: "var(--border)", color: "var(--text)", background: "transparent" }}
         aria-label={admin ? `Abrir soporte con ${clientName}` : "Abrir soporte"}
       >
@@ -175,11 +191,22 @@ export function SupportChat({
           <path d="M8 10h8M8 14h5" />
         </svg>
         Soporte
+        {unreadCount > 0 && (
+          <span
+            role="status"
+            aria-label={`${unreadCount} mensajes sin leer`}
+            className="absolute -right-1.5 -top-1.5 grid min-h-5 min-w-5 place-items-center rounded-full border-2 px-1 text-[10px] font-bold text-white"
+            style={{ background: "#e31c79", borderColor: "var(--bg)" }}
+          >
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        )}
       </button>
 
       {open && createPortal(
         <div
-          className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/60 p-0 backdrop-blur-md sm:items-center sm:p-5"
+          className="fixed inset-0 z-[10000] flex items-end justify-center p-0 backdrop-blur-md sm:items-center sm:p-5"
+          style={{ background: "rgba(5, 10, 14, 0.78)" }}
           onMouseDown={(event) => event.target === event.currentTarget && setOpen(false)}
         >
           <aside
@@ -187,16 +214,16 @@ export function SupportChat({
             aria-modal="true"
             aria-label="Chat de soporte"
             className="flex h-[min(720px,92dvh)] w-full max-w-[520px] flex-col overflow-hidden rounded-t-[28px] border shadow-2xl sm:rounded-[28px]"
-            style={{ background: "var(--surface-solid)", borderColor: "var(--border)", color: "var(--text)" }}
+            style={{ background: "#f7faf9", borderColor: "#d8e3df", color: "#17211f" }}
           >
-            <div className="flex items-center justify-between border-b px-5 py-4" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center justify-between border-b px-5 py-4" style={{ borderColor: "#d8e3df", background: "#ffffff" }}>
               <div className="flex items-center gap-3">
                 <span className="grid size-10 place-items-center rounded-full text-sm font-bold text-white" style={{ background: "linear-gradient(135deg,#16b99a,#087d68)" }}>
                   {admin ? clientName.charAt(0).toUpperCase() : "S"}
                 </span>
                 <div>
                   <h2 className="text-[17px] font-bold">{admin ? clientName : "Soporte"}</h2>
-                  <p className="text-[12px]" style={{ color: "var(--text-dim)" }}>
+                  <p className="text-[12px]" style={{ color: "#64736f" }}>
                     {admin ? "Conversación con el cliente" : "Administrador"}
                   </p>
                 </div>
@@ -204,11 +231,11 @@ export function SupportChat({
               <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar soporte" className="grid size-10 place-items-center rounded-full border" style={{ borderColor: "var(--border)" }}>×</button>
             </div>
 
-            <div ref={logRef} className="flex-1 overflow-y-auto p-4 sm:p-5" style={{ background: "var(--surface)" }}>
+            <div ref={logRef} className="flex-1 overflow-y-auto p-4 sm:p-5" style={{ background: "#edf3f1" }}>
               {messages.length === 0 && (
                 <div className="mx-auto mt-10 max-w-[340px] text-center">
                   <p className="text-[15px] font-semibold">¿En qué podemos ayudarte?</p>
-                  <p className="mt-1 text-[13px]" style={{ color: "var(--text-dim)" }}>Envía un mensaje o adjunta una imagen, PDF o TXT.</p>
+                  <p className="mt-1 text-[13px]" style={{ color: "#64736f" }}>Envía un mensaje o adjunta una imagen, PDF o TXT.</p>
                 </div>
               )}
               {messages.map((message) => {
@@ -219,7 +246,7 @@ export function SupportChat({
                       className="max-w-[82%] rounded-[18px] px-4 py-3"
                       style={mine
                         ? { background: "#95efd7", color: "#092d26", borderBottomRightRadius: 4 }
-                        : { background: "var(--surface-2)", color: "var(--text)", borderBottomLeftRadius: 4 }}
+                        : { background: "#ffffff", color: "#17211f", borderBottomLeftRadius: 4, boxShadow: "0 1px 4px rgba(23,33,31,.08)" }}
                     >
                       {message.attachment && (
                         <div className="mb-2">
@@ -244,17 +271,17 @@ export function SupportChat({
               })}
             </div>
 
-            <form onSubmit={send} className="border-t p-3 sm:p-4" style={{ borderColor: "var(--border)" }}>
+            <form onSubmit={send} className="border-t p-3 sm:p-4" style={{ borderColor: "#d8e3df", background: "#ffffff" }}>
               {attachment && (
-                <div className="mb-2 flex items-center gap-2 rounded-2xl border p-2" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+                <div className="mb-2 flex items-center gap-2 rounded-2xl border p-2" style={{ borderColor: "#d8e3df", background: "#f5f8f7" }}>
                   {attachment.type.startsWith("image/") ? (
                     <img src={attachment.data} alt="" className="size-12 rounded-lg object-cover" />
                   ) : (
                     <span className="grid size-12 shrink-0 place-items-center rounded-lg text-[11px] font-bold" style={{ background: "var(--surface-2)" }}>DOC</span>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-semibold">{attachment.name}</p>
-                    <p className="text-[11px]" style={{ color: "var(--text-dim)" }}>{Math.ceil(attachment.size / 1024)} KB</p>
+                    <p className="truncate text-[12px] font-semibold text-[#17211f]">{attachment.name}</p>
+                    <p className="text-[11px] text-[#64736f]">{Math.ceil(attachment.size / 1024)} KB</p>
                   </div>
                   <button type="button" onClick={() => setAttachment(null)} className="size-9 rounded-full border text-lg" style={{ borderColor: "var(--border)" }} aria-label="Quitar archivo">×</button>
                 </div>
@@ -272,7 +299,7 @@ export function SupportChat({
                     if (file) void onFile(file);
                   }}
                 />
-                <button type="button" onClick={() => fileRef.current?.click()} aria-label="Adjuntar archivo" className="grid size-11 shrink-0 place-items-center rounded-full border" style={{ borderColor: "var(--border)" }}>
+                <button type="button" onClick={() => fileRef.current?.click()} aria-label="Adjuntar archivo"                 className="grid size-11 shrink-0 place-items-center rounded-full border bg-white text-[#17211f]" style={{ borderColor: "#d8e3df" }}>
                   +
                 </button>
                 <textarea
@@ -281,7 +308,7 @@ export function SupportChat({
                   placeholder="Escribe un mensaje..."
                   rows={1}
                   className="max-h-28 min-h-11 flex-1 resize-none rounded-2xl border px-4 py-3 text-[14px] outline-none"
-                  style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--text)" }}
+                  style={{ background: "#f5f8f7", borderColor: "#d8e3df", color: "#17211f" }}
                 />
                 <button type="submit" disabled={sending || (!text.trim() && !attachment)} className="h-11 shrink-0 rounded-full px-4 text-[13px] font-bold disabled:opacity-50" style={{ background: "#95efd7", color: "#092d26" }}>
                   {sending ? "..." : "Enviar"}

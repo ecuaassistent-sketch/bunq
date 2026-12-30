@@ -40,7 +40,7 @@ const STATUS_COLOR: Record<string, string> = {
 
 const inputCls =
   "h-11 w-full rounded-xl border px-3 text-[15px] outline-none transition-colors focus:border-[var(--border-strong)]";
-const fieldStyle = { background: "var(--surface)", borderColor: "var(--border)", color: "var(--text)" } as const;
+const fieldStyle = { background: "var(--surface-solid)", borderColor: "var(--border-strong, var(--border))", color: "var(--text)" } as const;
 /** Bloquea el autocompletado del navegador y de gestores de contraseñas en los campos del admin. */
 const noFill = {
   autoComplete: "off",
@@ -49,7 +49,7 @@ const noFill = {
   "data-lpignore": "true",
   "data-form-type": "other",
 } as const;
-const panel = { background: "var(--surface)", borderColor: "var(--border)" } as const;
+const panel = { background: "var(--surface-solid)", borderColor: "var(--border-strong, var(--border))" } as const;
 
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (

@@ -15,6 +15,12 @@ async function ensureTable() {
     created_at timestamptz NOT NULL DEFAULT now()
   )`);
   await pool.query("CREATE INDEX IF NOT EXISTS support_messages_user_idx ON support_messages (user_id, created_at ASC)");
+  await pool.query(`CREATE TABLE IF NOT EXISTS support_read_state (
+    user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role text NOT NULL CHECK (role IN ('client', 'admin')),
+    last_read_at timestamptz NOT NULL DEFAULT '1970-01-01',
+    PRIMARY KEY (user_id, role)
+  )`);
 }
 
 export async function GET(req: Request) {
@@ -33,7 +39,20 @@ export async function GET(req: Request) {
      FROM support_messages WHERE user_id = $1 ORDER BY created_at ASC`,
     [userId],
   );
+  const read = await pool.query(
+    "SELECT last_read_at FROM support_read_state WHERE user_id = $1 AND role = $2",
+    [userId, admin ? "admin" : "client"],
+  );
+  const lastRead = read.rowCount ? read.rows[0].last_read_at : "1970-01-01";
+  const unread = await pool.query(
+    `SELECT count(*)::int AS count FROM support_messages
+     WHERE user_id = $1
+       AND sender_role = $2
+       AND created_at > $3::timestamptz`,
+    [userId, admin ? "client" : "admin", lastRead],
+  );
   return NextResponse.json({
+    unreadCount: Number(unread.rows[0]?.count ?? 0),
     messages: result.rows.map((r) => ({
       id: String(r.id),
       senderRole: String(r.sender_role),
@@ -49,6 +68,30 @@ export async function GET(req: Request) {
       createdAt: String(r.created_at),
     })),
   });
+}
+
+export async function PATCH(req: Request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Sesión no válida." }, { status: 401 });
+
+  await ensureTable();
+  const admin = await isAdmin();
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const userId = admin ? String(body.userId ?? "") : user.id;
+  if (!userId) return NextResponse.json({ error: "Falta el usuario." }, { status: 400 });
+  if (admin) {
+    const owner = await pool.query("SELECT 1 FROM users WHERE id = $1", [userId]);
+    if (!owner.rowCount) return NextResponse.json({ error: "Cliente no encontrado." }, { status: 404 });
+  }
+
+  await pool.query(
+    `INSERT INTO support_read_state (user_id, role, last_read_at)
+     VALUES ($1, $2, now())
+     ON CONFLICT (user_id, role)
+     DO UPDATE SET last_read_at = now()`,
+    [userId, admin ? "admin" : "client"],
+  );
+  return NextResponse.json({ ok: true });
 }
 
 export async function POST(req: Request) {

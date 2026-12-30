@@ -123,7 +123,8 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
 
       {open && createPortal(
         <div
-          className="fixed inset-0 z-[9999] grid place-items-center bg-black/60 p-4 backdrop-blur-md sm:p-6"
+          className="fixed inset-0 z-[9999] grid place-items-center p-4 backdrop-blur-md sm:p-6"
+          style={{ background: "rgba(5, 10, 14, 0.78)" }}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) close();
           }}
@@ -154,7 +155,7 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
               </button>
             </div>
 
-            <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--surface-2)" }}>
+            <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--surface-solid)" }}>
               <div className="flex items-center gap-3">
                 <div className="grid size-14 shrink-0 place-items-center rounded-full text-xl font-bold text-white" style={{ background: "linear-gradient(135deg,#16b99a,#087d68)" }}>
                   {name.trim().charAt(0).toUpperCase()}

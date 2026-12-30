@@ -92,3 +92,10 @@ CREATE TABLE IF NOT EXISTS support_messages (
 
 CREATE INDEX IF NOT EXISTS support_messages_user_idx
   ON support_messages (user_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS support_read_state (
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role text NOT NULL CHECK (role IN ('client', 'admin')),
+  last_read_at timestamptz NOT NULL DEFAULT '1970-01-01',
+  PRIMARY KEY (user_id, role)
+);
