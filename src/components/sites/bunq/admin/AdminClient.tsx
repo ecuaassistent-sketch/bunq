@@ -11,6 +11,7 @@ import { ThemeToggle } from "../dashboard/ThemeToggle";
 import type { AdminClient as Client, AdminCard, AdminMovement } from "@/lib/admin";
 import type { Deposit } from "@/lib/account";
 import FichaCliente from "@/components/ficha/FichaCliente";
+import { SupportChat } from "@/components/sites/bunq/SupportChat";
 
 /** Categorías de movimiento → icono válido (los .svg existen en public/sites/bunq/icons). */
 const MOVEMENT_CATEGORIES = [
@@ -791,6 +792,22 @@ export function ClientDetailView({
             </button>
             <Feedback msg={passMsg} />
           </form>
+        </section>
+
+        {/* Soporte */}
+        <section className="flex flex-col gap-3 border-t pt-6" style={{ borderColor: "var(--border)" }}>
+          <SectionTitle>Soporte del cliente</SectionTitle>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4" style={panel}>
+            <div>
+              <p className="text-[14px] font-semibold" style={{ color: "var(--text)" }}>
+                Conversación privada
+              </p>
+              <p className="mt-1 text-[12px]" style={{ color: "var(--text-dim)" }}>
+                Envía mensajes y adjuntos directamente a {client.name}.
+              </p>
+            </div>
+            <SupportChat admin userId={client.id} clientName={name} compact />
+          </div>
         </section>
 
         {/* Tarjetas del cliente */}

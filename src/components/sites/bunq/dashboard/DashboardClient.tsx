@@ -12,6 +12,7 @@ import type { Card, Deposit } from "@/lib/account";
 import { ThemeToggle } from "./ThemeToggle";
 import { SettingsPanel } from "./SettingsPanel";
 import { CardModal, InternationalModal, PlansModal, SaveModal, SendMoneyModal } from "./Modals";
+import { SupportChat } from "../SupportChat";
 
 export type DashUser = {
   id: string;
@@ -112,6 +113,7 @@ export function DashboardClient({
               </Link>
             )}
             <ThemeToggle />
+            <SupportChat compact />
             <SettingsPanel name={displayName} email={user.email} plan={plan.name} onNameChange={setDisplayName} />
             <button
               type="button"
