@@ -1,197 +1,256 @@
-# bunq demo — despliegue en Render y Cloudflare
+# Bunq Demo
 
-Este repositorio contiene una aplicación **Next.js 16** con frontend, rutas API, autenticación y PostgreSQL en el mismo proyecto. Por esa razón, el despliegue recomendado es:
+Aplicación web completa construida con Next.js, React, PostgreSQL y Docker. Incluye una interfaz de cliente y un panel administrativo.
+
+## Funciones principales
+
+- Registro e inicio de sesión con correo o DNI español.
+- Mostrar u ocultar contraseñas en registro e inicio de sesión.
+- Perfil, cambio de contraseña y tema claro/oscuro independiente por cuenta.
+- Dashboard de saldo, movimientos, tarjetas y recargas.
+- Depósitos por transferencia SEPA.
+- Depósitos informativos por BTC, ETH, TRX, SOL, USDT y USDC.
+- Wallet crypto editable por usuario desde el administrador.
+- Chat de soporte persistente con mensajes, imágenes, PDF y TXT.
+- Mensajes sin leer y presencia En línea/Fuera de línea.
+- Panel administrativo para crear, editar y eliminar usuarios.
+- Administración de contraseñas, wallet crypto, tarjetas, depósitos y movimientos.
+- Respuesta en tiempo real mediante actualización automática del navegador.
+
+> Proyecto educativo/demostrativo. No utiliza datos bancarios reales ni debe utilizarse para custodiar criptomonedas o credenciales reales.
+
+## Arquitectura
 
 ```text
-Cloudflare DNS / dominio / HTTPS
-                ↓
-Render Web Service (aplicación Next.js completa)
-                ↓
-PostgreSQL administrado o PostgreSQL externo
+GitHub
+  |
+  +--> Render Web Service (Next.js + API + Docker)
+             |
+             +--> PostgreSQL administrado por Render
+
+Dominio opcional
+  |
+  +--> Cloudflare DNS
+             |
+             +--> Render
 ```
 
-No se debe subir este proyecto como un sitio estático de Cloudflare Pages esperando que sus rutas `/api` funcionen allí. Cloudflare se utiliza delante de Render para el dominio, DNS, HTTPS y protección. Render ejecuta el backend y también sirve las páginas de Next.js.
+La aplicación no es un sitio estático: las páginas dinámicas, autenticación y API requieren Render o otro host compatible con Node.js y PostgreSQL.
 
-> Esta aplicación es una demostración visual y educativa. No debe utilizarse como banca real ni con contraseñas, tarjetas, CVV, IBAN o datos personales reales. Esta demo conserva contraseñas en texto plano para mostrarlas en el panel de administración; es inseguro para producción real.
+## Requisitos
 
-## 1. Archivos y requisitos
+- Git
+- Cuenta de GitHub
+- Cuenta de Render
+- Docker para despliegue local opcional
+- Node.js 24 para desarrollo local
 
-- Node.js 24 o una imagen Docker compatible.
-- PostgreSQL 17 o una versión compatible con `pg`.
-- Una cuenta de GitHub.
-- Una cuenta de Render.
-- Una cuenta de Cloudflare si se quiere usar un dominio propio.
+## Variables de entorno
 
-El repositorio incluye `Dockerfile`, `render.yaml`, `db/schema.sql` y `.env.example`. No incluye `node_modules`, `.env.local` ni credenciales.
+| Variable | Obligatoria | Uso |
+|---|---:|---|
+| `DATABASE_URL` | Sí | Conexión PostgreSQL |
+| `AUTH_SECRET` | Sí | Firma segura de sesiones |
+| `ADMIN_EMAILS` | Sí | Correos administradores separados por comas |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | No | Número opcional para confirmaciones por WhatsApp |
+| `PORT` | Render | Puerto del contenedor; Render usa `10000` |
+| `NODE_ENV` | Render | Debe ser `production` |
+| `NEXT_TELEMETRY_DISABLED` | No | Desactiva telemetría de Next.js |
 
-## 2. Variables de entorno
+Nunca subas secretos al repositorio. Copia `.env.example` a `.env.local` únicamente para desarrollo.
 
-En desarrollo, copia `.env.example` como `.env.local` y completa los valores:
+## Despliegue automático completo
 
-```bash
-cp .env.example .env.local
+El repositorio incluye `render.yaml` y `Dockerfile`.
+
+1. Subir el repositorio a GitHub.
+2. En Render, abrir **New > Blueprint**.
+3. Conectar el repositorio y seleccionar la rama `main`.
+4. Confirmar la creación del Web Service y PostgreSQL.
+5. Si Render solicita valores manuales, configurar:
+
+```text
+ADMIN_EMAILS=correo-administrador@example.com
+NEXT_PUBLIC_WHATSAPP_NUMBER=
 ```
 
-Variables necesarias:
+6. Render configurará `DATABASE_URL` automáticamente desde PostgreSQL.
+7. Render generará `AUTH_SECRET` automáticamente.
+8. Esperar el estado **Live**.
+9. Comprobar:
 
-| Variable | Uso |
-|---|---|
-| `DATABASE_URL` | URL privada de PostgreSQL |
-| `AUTH_SECRET` | Secreto para firmar las sesiones |
-| `ADMIN_EMAILS` | Correos autorizados para el panel de administración, separados por comas |
-| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Número opcional mostrado por la aplicación |
-| `PORT` | Render lo proporciona; el valor recomendado es `10000` |
-
-El correo administrador inicial está configurado como ejemplo en `ADMIN_EMAILS=admin@example.com`. La contraseña no está guardada en este repositorio. Debe establecerse directamente en la aplicación y nunca en el README, GitHub o el ZIP.
-
-## 3. Base de datos
-
-`db/schema.sql` crea las tablas necesarias en una base PostgreSQL vacía. Esta demo conserva `password_hash` y también `password_plain` porque el panel muestra las contraseñas al administrador. No uses credenciales reales ni reutilices esta configuración en una aplicación financiera real.
-
-En producción:
-
-1. Crea una base PostgreSQL administrada o utiliza una base externa confiable.
-2. Copia su URL de conexión en Render como `DATABASE_URL`.
-3. Ejecuta `db/schema.sql` una sola vez en esa base vacía.
-4. No expongas el puerto PostgreSQL públicamente.
-5. No uses datos reales de clientes, tarjetas, CVV, IBAN o cuentas bancarias.
-
-Si la base ya tiene datos creados con una versión anterior, respáldala antes de aplicar el esquema actualizado.
-
-## 4. Probar localmente
-
-Instala dependencias y verifica el proyecto:
-
-```bash
-npm ci
-npm run lint
-npm run typecheck
-npm run build
-npm start
+```text
+https://TU-SERVICIO.onrender.com/api/health
 ```
 
-Abre `http://localhost:3000`. El endpoint de salud debe responder en `/api/health` con un JSON parecido a:
+Respuesta esperada:
 
 ```json
-{"status":"ok"}
+{"status":"ok","database":"ready"}
 ```
 
-## 5. Subir a GitHub
+La primera llamada a `/api/health` crea las tablas y columnas necesarias de forma idempotente.
 
-Antes de hacer commit, comprobar que no aparezcan secretos:
+## Despliegue manual en Render
 
-```bash
-git status --short
+Si no se usa el Blueprint:
+
+1. Crear una base PostgreSQL.
+2. Crear un Web Service desde la rama `main`.
+3. Seleccionar Docker.
+4. Usar:
+
+```text
+Dockerfile: Dockerfile
+Contexto: .
+Health check: /api/health
+Puerto: 10000
 ```
 
-No subas `.env.local`, `.env`, contraseñas, tokens, llaves privadas, respaldos SQL con datos reales ni `node_modules`.
-
-```bash
-git add .
-git commit -m "Preparar despliegue en Render y Cloudflare"
-git push origin main
-```
-
-## 6. Desplegar la aplicación completa en Render
-
-### Opción recomendada: usar `render.yaml`
-
-1. Entra a Render y selecciona **New → Blueprint**.
-2. Conecta el repositorio de GitHub.
-3. Render leerá `render.yaml` y creará el Web Service.
-4. Revisa el plan antes de confirmar.
-5. En **Environment**, verifica `DATABASE_URL`, `AUTH_SECRET` y `ADMIN_EMAILS`.
-6. Introduce `DATABASE_URL` directamente en Render; no la pegues en el chat ni en GitHub.
-7. Pulsa **Deploy**.
-
-### Opción manual
-
-1. Selecciona **New → Web Service**.
-2. Conecta este repositorio y la rama `main`.
-3. Selecciona **Docker**.
-4. Usa `Dockerfile` como Dockerfile y `.` como contexto.
-5. Configura estas variables desde **Environment**:
+5. Añadir las variables:
 
 ```text
 NODE_ENV=production
 NEXT_TELEMETRY_DISABLED=1
 PORT=10000
-DATABASE_URL=<URL PRIVADA DE POSTGRESQL>
-AUTH_SECRET=<SECRETO GENERADO POR RENDER>
-ADMIN_EMAILS=admin@example.com
-NEXT_PUBLIC_WHATSAPP_NUMBER=<OPCIONAL>
+DATABASE_URL=<conexión PostgreSQL>
+AUTH_SECRET=<secreto aleatorio largo>
+ADMIN_EMAILS=<correo-admin-separado-por-comas>
+NEXT_PUBLIC_WHATSAPP_NUMBER=<opcional>
 ```
 
-6. Configura el health check como `/api/health`.
-7. Despliega y espera el estado **Live**.
+## Crear la cuenta administradora
 
-Render asignará una URL similar a `https://bunq-web.onrender.com`.
+1. Configurar `ADMIN_EMAILS` con el correo exacto que usará el administrador.
+2. Abrir `/signup`.
+3. Crear una cuenta con ese correo.
+4. Iniciar sesión.
+5. Acceder automáticamente a `/admin`.
 
-## 7. Configurar Cloudflare delante de Render
+El acceso administrativo se determina por `ADMIN_EMAILS`; no es necesario crear roles manualmente en SQL.
 
-### Con dominio propio
+## Desarrollo local
 
-1. Agrega tu dominio a Cloudflare.
-2. En Render abre el Web Service → **Settings → Custom Domains**.
-3. Agrega el dominio, por ejemplo `app.tudominio.com`.
-4. Render mostrará el destino CNAME de verificación.
-5. En Cloudflare → **DNS**, crea el CNAME que Render indique.
-6. Espera a que Render valide el dominio y emita el certificado.
-7. En Cloudflare establece el modo SSL/TLS en **Full** o el modo recomendado por Render.
-8. Prueba `https://app.tudominio.com` y `https://app.tudominio.com/api/health`.
+```bash
+npm ci
+cp .env.example .env.local
+```
 
-No inventes una IP de Render ni crees un registro A hacia una dirección desconocida. Usa el CNAME que muestre Render.
+Configurar `.env.local` y ejecutar:
 
-### Sin dominio propio
+```bash
+npm run typecheck
+npm run build
+npm start
+```
 
-Puedes utilizar temporalmente la dirección `onrender.com`. Cloudflare no es obligatorio para probar el servicio, aunque sí es recomendable para usar un dominio propio, DNS y controles adicionales.
+Para desarrollo continuo:
 
-## 8. Crear la cuenta administradora
+```bash
+npm run dev
+```
 
-1. Configura `ADMIN_EMAILS=admin@example.com` en Render.
-2. Abre la página de registro de la aplicación.
-3. Registra la cuenta usando exactamente el correo configurado.
-4. Define una contraseña nueva y única directamente en la página.
-5. Inicia sesión. El sistema reconocerá ese correo como administrador.
+Aplicación local: `http://localhost:3000`
 
-No uses la contraseña que fue compartida en el chat. Si ya se utilizó en otro lugar, cámbiala.
+## Base de datos
 
-## 9. Verificación final
+No es necesario ejecutar `db/schema.sql` manualmente al desplegar desde Render: `/api/health` crea el esquema si la base está vacía.
 
-- [ ] Render muestra el servicio como **Live**.
-- [ ] `/api/health` devuelve `{"status":"ok"}`.
-- [ ] La página abre mediante HTTPS.
-- [ ] Registro e inicio de sesión funcionan.
-- [ ] El correo de `ADMIN_EMAILS` entra al panel de administración.
-- [ ] Crear, consultar y modificar datos funciona.
-- [ ] No aparecen llamadas a `localhost` en la consola del navegador.
-- [ ] `DATABASE_URL` y `AUTH_SECRET` no están en GitHub.
-- [ ] La base no tiene un puerto público innecesario.
-- [ ] No se utilizan datos bancarios o contraseñas reales.
+El archivo `db/schema.sql` también sirve para:
 
-## 10. Problemas frecuentes
+- Inicialización manual.
+- Auditoría del esquema.
+- Restauración o migración controlada.
 
-| Problema | Solución |
-|---|---|
-| Render no detecta el servicio | Revisa los logs del Dockerfile y que `npm run build` funcione localmente. |
-| Error de conexión a PostgreSQL | Verifica `DATABASE_URL`, TLS y que la base permita conexiones desde Render. |
-| Error `Falta AUTH_SECRET` | Crea `AUTH_SECRET` en Render y vuelve a desplegar. |
-| El panel no aparece | El correo de la cuenta debe coincidir exactamente con `ADMIN_EMAILS`. |
-| Error de dominio | Usa el CNAME exacto de Render y espera la validación DNS. |
-| Datos desaparecen | Usa PostgreSQL administrado; no guardes datos persistentes en el filesystem del Web Service. |
-| El primer acceso tarda | En planes gratuitos Render puede suspender el servicio cuando permanece inactivo. |
+Comando manual opcional:
 
-## Estructura de despliegue
+```bash
+psql "$DATABASE_URL" -f db/schema.sql
+```
+
+## Cloudflare opcional
+
+Para usar un dominio propio:
+
+1. Añadir el dominio a Cloudflare.
+2. En Render, abrir el Web Service y seleccionar **Custom Domains**.
+3. Añadir el dominio.
+4. Copiar el CNAME mostrado por Render.
+5. Crear ese CNAME en Cloudflare.
+6. Esperar la validación y el certificado SSL.
+7. Comprobar:
 
 ```text
-.
-├── Dockerfile
-├── render.yaml
-├── .env.example
-├── db/schema.sql
-├── package.json
-├── package-lock.json
-├── public/
-└── src/
-    └── app/api/health/route.ts
+https://tu-dominio.com/api/health
 ```
+
+No inventar IPs: usar siempre el CNAME proporcionado por Render.
+
+## Publicación desde GitHub
+
+```bash
+git add .
+git commit -m "Deploy complete Bunq demo"
+git push origin main
+```
+
+Si el servicio de Render tiene Auto Deploy activado, el push inicia el despliegue automáticamente.
+
+## Prompt reproducible para un agente de despliegue
+
+El siguiente texto puede enviarse a un agente con acceso a GitHub y Render:
+
+```text
+Despliega este repositorio completo.
+
+1. Usa la rama main.
+2. Detecta Dockerfile y render.yaml.
+3. Crea o reutiliza un servicio Web en Render mediante Blueprint.
+4. Crea o reutiliza PostgreSQL y conecta DATABASE_URL al Web Service.
+5. Configura NODE_ENV=production, NEXT_TELEMETRY_DISABLED=1 y PORT=10000.
+6. Genera AUTH_SECRET.
+7. Solicita únicamente el correo del administrador y configúralo en ADMIN_EMAILS.
+8. Deja NEXT_PUBLIC_WHATSAPP_NUMBER vacío si no existe un número oficial.
+9. Activa Auto Deploy desde main.
+10. Despliega el Dockerfile.
+11. Espera el estado Live.
+12. Comprueba /api/health y confirma que devuelve database: ready.
+13. Comprueba registro, inicio de sesión, dashboard, administración y soporte.
+14. No publiques AUTH_SECRET, DATABASE_URL ni credenciales reales.
+15. No solicites ni añadas contraseñas de prueba reales.
+16. Si se usa dominio propio, configura el CNAME indicado por Render en lugar de inventar DNS.
+17. Finaliza indicando la URL pública del servicio.
+```
+
+## Verificación final
+
+- [ ] `/api/health` devuelve estado `ok`.
+- [ ] PostgreSQL permite las conexiones.
+- [ ] Registro e inicio de sesión funcionan.
+- [ ] El correo de `ADMIN_EMAILS` puede abrir `/admin`.
+- [ ] El tema claro/oscuro persiste por cuenta.
+- [ ] Cliente y administrador reciben mensajes de soporte.
+- [ ] Presencia En línea/Fuera de línea funciona.
+- [ ] Las wallets crypto son individuales por cliente.
+- [ ] No hay secretos en GitHub.
+- [ ] No se usan datos bancarios reales.
+
+## Archivos clave
+
+```text
+Dockerfile
+render.yaml
+.env.example
+db/schema.sql
+src/app/api/health/route.ts
+src/app/api/support/route.ts
+src/app/api/presence/route.ts
+src/app/api/support/status/route.ts
+src/components/sites/bunq/SupportChat.tsx
+src/components/sites/bunq/dashboard/DashboardClient.tsx
+src/components/sites/bunq/admin/AdminClient.tsx
+```
+
+## Seguridad
+
+Esta demostración almacena una copia de texto plano de contraseñas para que el administrador pueda visualizar usuarios ficticios. No debe utilizarse con contraseñas reales ni desplegarse como un servicio financiero real. Para producción real se deben eliminar las contraseñas en texto plano, cifrar adjuntos, endurecer autenticación y aplicar controles adicionales.
