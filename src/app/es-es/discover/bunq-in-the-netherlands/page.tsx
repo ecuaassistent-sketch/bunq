@@ -9,7 +9,7 @@ import { CompareTable, Hero, QaRows, Stats } from "@/components/sites/bunq/Secti
 import "@/components/sites/bunq/bunq.css";
 
 export const metadata: Metadata = {
-  title: "Cuenta bancaria en los Países Bajos | bunq",
+  title: "bunq",
   description:
     "Consigue un IBAN neerlandés de un banco de la UE con licencia directamente desde la web. Cancela cuando quieras, sin coste.",
 };
