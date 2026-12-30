@@ -45,7 +45,7 @@ function whenLabel(iso: string) {
 
 const ACTIONS: { key: Exclude<ModalKey, null | "plans">; icon: string; label: string }[] = [
   { key: "send", icon: "pagos", label: "Enviar dinero" },
-  { key: "save", icon: "cuenta-de-ahorro", label: "Ahorrar" },
+  { key: "save", icon: "cuenta-de-ahorro", label: "Depositar" },
   { key: "intl", icon: "internacional", label: "Pago internacional" },
   { key: "card", icon: "hasta-5-tarjetas-fisicas-y-25-digitales", label: "Tarjetas" },
 ];
