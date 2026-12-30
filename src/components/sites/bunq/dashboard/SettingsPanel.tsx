@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+
 import { useEffect, useState, type FormEvent } from "react";
 
 type Props = {
@@ -99,18 +101,29 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
         onClick={() => setOpen(true)}
         aria-label="Abrir configuración"
         title="Configuración"
-        className="grid size-10 place-items-center rounded-full border transition hover:opacity-70"
+        className="group grid size-10 shrink-0 place-items-center rounded-full border transition-colors duration-300 hover:bg-teal-500/15"
         style={{ borderColor: "var(--border)", color: "var(--text)" }}
       >
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.02a1.7 1.7 0 0 0-1.76.53l-.06.07h-3.4l-.03-.09a1.7 1.7 0 0 0-1.42-1.16l-.1-.01-1.7-2.94.06-.07A1.7 1.7 0 0 0 9.2 14.5l-.08-.05v-3.4l.08-.04a1.7 1.7 0 0 0 .34-1.88l-.06-.07 1.7-2.94.09.02a1.7 1.7 0 0 0 1.76-.53l.06-.07h3.4l.03.09a1.7 1.7 0 0 0 1.42 1.16l.1.01 1.7 2.94-.06.07A1.7 1.7 0 0 0 19.8 11.5l.08.05v3.4z" transform="translate(-2 -2) scale(1.17)" />
+        <svg
+          viewBox="0 0 24 24"
+          width="21"
+          height="21"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:rotate-45 group-hover:text-teal-500"
+        >
+          <path d="M19.53,9.98 21.88,10.44 21.88,13.56 19.53,14.02 18.75,15.90 20.09,17.88 17.88,20.09 15.90,18.75 14.02,19.53 13.56,21.88 10.44,21.88 9.98,19.53 8.10,18.75 6.12,20.09 3.91,17.88 5.25,15.90 4.47,14.02 2.12,13.56 2.12,10.44 4.47,9.98 5.25,8.10 3.91,6.12 6.12,3.91 8.10,5.25 9.98,4.47 10.44,2.12 13.56,2.12 14.02,4.47 15.90,5.25 17.88,3.91 20.09,6.12 18.75,8.10Z" />
+          <circle cx="12" cy="12" r="3.4" />
         </svg>
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-[9999] grid place-items-center bg-black/60 p-4 backdrop-blur-md sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) close();
           }}
@@ -119,12 +132,16 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label="Configuración de cuenta"
-            className="flex max-h-[min(90dvh,760px)] w-full max-w-[520px] flex-col overflow-y-auto rounded-3xl border p-4 shadow-2xl sm:p-6"
+            className="flex w-full max-w-[460px] flex-col overflow-y-auto overscroll-contain rounded-3xl border p-5 shadow-2xl sm:p-7"
             style={{
               background: "var(--surface-solid)",
               borderColor: "var(--border)",
               color: "var(--text)",
-              animation: "bunqSettingsIn 220ms ease-out",
+              animation: "bunqSettingsIn 240ms ease-out",
+              maxHeight: "calc(100dvh - 48px)",
+              scrollbarWidth: "thin",
+              scrollbarColor: "rgba(128,128,128,.35) transparent",
+              boxShadow: "0 25px 90px rgba(0,0,0,.4)",
             }}
           >
             <div className="flex items-center justify-between">
@@ -137,7 +154,7 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
               </button>
             </div>
 
-            <div className="mt-8 rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--surface-2)" }}>
+            <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--border)", background: "var(--surface-2)" }}>
               <div className="flex items-center gap-3">
                 <div className="grid size-14 shrink-0 place-items-center rounded-full text-xl font-bold text-white" style={{ background: "linear-gradient(135deg,#16b99a,#087d68)" }}>
                   {name.trim().charAt(0).toUpperCase()}
@@ -150,7 +167,7 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
               </div>
             </div>
 
-            <div className="mt-8">
+            <div className="mt-5">
               <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[1.4px]" style={{ color: "var(--text-dim)" }}>Mi cuenta</h3>
 
               <div className="rounded-2xl border p-4" style={{ borderColor: "var(--border)" }}>
@@ -195,7 +212,7 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
             {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[13px] text-red-500">{error}</p>}
             {message && <p role="status" className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-[13px] text-emerald-600">{message}</p>}
 
-            <div className="mt-auto pt-8">
+            <div className="mt-auto pt-5">
               <button type="button" onClick={close} disabled={busy} className="h-12 w-full rounded-full border text-[14px] font-semibold transition hover:opacity-70 disabled:opacity-50" style={{ borderColor: "var(--border)" }}>
                 Cerrar configuración
               </button>
@@ -203,14 +220,15 @@ export function SettingsPanel({ name, email, plan, onNameChange }: Props) {
           </aside>
           <style jsx>{`
             @keyframes bunqSettingsIn {
-              from { transform: translateX(24px); opacity: .7; }
-              to { transform: translateX(0); opacity: 1; }
+              from { transform: translateY(12px) scale(.96); opacity: 0; }
+              to { transform: translateY(0) scale(1); opacity: 1; }
             }
             @media (prefers-reduced-motion: reduce) {
               aside { animation: none !important; }
             }
           `}</style>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
