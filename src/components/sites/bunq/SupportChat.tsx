@@ -52,8 +52,15 @@ export function SupportChat({
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [attachmentMenu, setAttachmentMenu] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraFacing, setCameraFacing] = useState<"environment" | "user">("environment");
+  const [cameraBusy, setCameraBusy] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
   async function loadMessages() {
     const url = admin && userId ? `/api/support?userId=${encodeURIComponent(userId)}` : "/api/support";
@@ -87,6 +94,85 @@ export function SupportChat({
   useEffect(() => {
     if (open) markRead();
   }, [open, admin, userId]);
+
+  function closeCamera() {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    setCameraOpen(false);
+  }
+
+  async function startCamera(facing: "environment" | "user" = cameraFacing) {
+    setError("");
+    setCameraBusy(true);
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("Tu navegador no permite acceder a la cámara.");
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 50));
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo abrir la cámara.");
+      setCameraOpen(false);
+      if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+        cameraRef.current?.click();
+      }
+    } finally {
+      setCameraBusy(false);
+    }
+  }
+
+  async function switchCamera() {
+    const facing = cameraFacing === "environment" ? "user" : "environment";
+    setCameraFacing(facing);
+    await startCamera(facing);
+  }
+
+  async function capturePhoto() {
+    const video = videoRef.current;
+    if (!video?.videoWidth || !video.videoHeight) {
+      setError("La cámara todavía está preparándose.");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    const maxWidth = 1600;
+    const scale = Math.min(1, maxWidth / video.videoWidth);
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    const context = canvas.getContext("2d");
+    if (!context) {
+      setError("No se pudo procesar la foto.");
+      return;
+    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
+    if (!blob) {
+      setError("No se pudo guardar la foto.");
+      return;
+    }
+    if (blob.size > 5 * 1024 * 1024) {
+      setError("La foto supera el límite de 5 MB.");
+      return;
+    }
+    const file = new File([blob], `foto-${new Date().toISOString().replace(/[:.]/g, "-")}.jpg`, { type: "image/jpeg" });
+    await onFile(file);
+    closeCamera();
+  }
+
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
 
   useEffect(() => {
     if (open && logRef.current) {
@@ -311,9 +397,58 @@ export function SupportChat({
                     if (file) void onFile(file);
                   }}
                 />
-                <button type="button" onClick={() => fileRef.current?.click()} aria-label="Adjuntar archivo"                 className="grid size-11 shrink-0 place-items-center rounded-full border bg-white text-[#17211f]" style={{ borderColor: "#d8e3df" }}>
-                  +
-                </button>
+                <input
+                  ref={cameraRef}
+                  type="file"
+                  hidden
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void onFile(file);
+                  }}
+                />
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setAttachmentMenu((value) => !value)}
+                    aria-label="Adjuntar archivo o tomar foto"
+                    aria-expanded={attachmentMenu}
+                    className="grid size-11 shrink-0 place-items-center rounded-full border bg-white text-[#17211f]"
+                    style={{ borderColor: "#d8e3df" }}
+                  >
+                    +
+                  </button>
+                  {attachmentMenu && (
+                    <div
+                      className="absolute bottom-14 left-0 z-20 w-52 rounded-2xl border p-2 shadow-xl"
+                      style={{ borderColor: "#d8e3df", background: "#ffffff" }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAttachmentMenu(false);
+                          fileRef.current?.click();
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-[#17211f] hover:bg-[#edf3f1]"
+                      >
+                        <span aria-hidden="true">📎</span> Archivo o galería
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAttachmentMenu(false);
+                          void startCamera();
+                        }}
+                        disabled={cameraBusy}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-[#17211f] hover:bg-[#edf3f1] disabled:opacity-50"
+                      >
+                        <span aria-hidden="true">📷</span> {cameraBusy ? "Abriendo cámara…" : "Tomar una foto"}
+                      </button>
+                    </div>
+                  )}
+                </div>
                 <textarea
                   value={text}
                   onChange={(event) => setText(event.target.value)}
@@ -334,6 +469,37 @@ export function SupportChat({
               </div>
             </form>
           </aside>
+        </div>,
+        document.body,
+      )}
+      {cameraOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[10020] flex items-center justify-center bg-black/90 p-3 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tomar una foto"
+          onMouseDown={(event) => event.target === event.currentTarget && closeCamera()}
+        >
+          <div className="flex h-[min(760px,94dvh)] w-full max-w-[620px] flex-col overflow-hidden rounded-[28px] border border-white/15 bg-[#111817] shadow-2xl">
+            <div className="flex items-center justify-between px-4 py-3 text-white">
+              <div>
+                <p className="text-[16px] font-bold">Tomar una foto</p>
+                <p className="text-[12px] text-white/60">La imagen se añadirá al soporte</p>
+              </div>
+              <button type="button" onClick={closeCamera} aria-label="Cerrar cámara" className="grid size-10 place-items-center rounded-full border border-white/15 text-xl">×</button>
+            </div>
+            <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
+              <video ref={videoRef} autoPlay muted playsInline className="h-full w-full object-contain" />
+              <div className="pointer-events-none absolute inset-4 rounded-[22px] border border-white/35" />
+            </div>
+            <div className="flex items-center justify-center gap-5 px-4 py-4">
+              <button type="button" onClick={() => void switchCamera()} disabled={cameraBusy} className="grid size-12 place-items-center rounded-full border border-white/20 text-white disabled:opacity-50" aria-label="Cambiar cámara">↻</button>
+              <button type="button" onClick={() => void capturePhoto()} className="grid size-16 place-items-center rounded-full border-[5px] border-white/90 bg-white/20" aria-label="Capturar foto">
+                <span className="size-11 rounded-full bg-white" />
+              </button>
+              <button type="button" onClick={closeCamera} className="size-12 rounded-full border border-white/20 text-xs font-semibold text-white">Salir</button>
+            </div>
+          </div>
         </div>,
         document.body,
       )}
