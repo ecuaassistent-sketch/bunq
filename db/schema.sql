@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS deposit_accounts (
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS dni text;
 CREATE UNIQUE INDEX IF NOT EXISTS users_dni_unique_idx ON users (dni) WHERE dni IS NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS theme text NOT NULL DEFAULT 'dark';
 
 -- Conversaciones de soporte entre cada usuario y el administrador.
 CREATE TABLE IF NOT EXISTS support_messages (
