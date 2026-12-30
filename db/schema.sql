@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   email         text NOT NULL UNIQUE,
   password_hash text NOT NULL,
   role          text NOT NULL DEFAULT 'client',
-  status        text NOT NULL DEFAULT 'Activa',
+  status        text NOT NULL DEFAULT 'Pendiente',
   plan          text NOT NULL DEFAULT 'bunq Core',
   iban          text NOT NULL,
   balance       numeric(12,2) NOT NULL DEFAULT 1250,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- No usar este esquema con credenciales reales.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS password_plain text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'client';
-ALTER TABLE users ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'Activa';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'Pendiente';
 -- Número de WhatsApp de contacto POR usuario, que el admin configura.
 -- Es el enlace al que llega el cliente al mejorar de plan o confirmar una recarga.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS whatsapp text;

@@ -168,7 +168,7 @@ export async function createClient(input: {
   const passwordHash = await bcrypt.hash(input.password, 10);
   const plan = input.plan?.trim() || "bunq Core";
   const balance = Number.isFinite(Number(input.balance)) ? Number(input.balance) : 0;
-  const status = input.status?.trim() || "Activa";
+  const status = input.status?.trim() || "Pendiente";
   const iban = randomIban();
 
   // El cliente nace en 0, sin movimientos y SIN tarjetas (cards_enabled por defecto = false).
